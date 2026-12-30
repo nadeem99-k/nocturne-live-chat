@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOCTURNE — Admin Payment Approvals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a; --card: #14111a; --line: rgba(255,255,255,0.1);
+      --purple: #b026ff; --pink: #ff0055; --green: #22e58b; --red: #ff3b5c;
+      --text: #f5f3f8; --muted: #9a94a8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 15% 5%, rgba(176,38,255,0.15), transparent 36%), var(--bg);
+      color: var(--text); min-height: 100vh; padding: 20px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+    h1 { font-size: 1.4rem; font-weight: 800; }
+    .sub { font-size: 0.84rem; color: var(--muted); }
+    .login-box {
+      max-width: 360px; margin: 80px auto; background: var(--card);
+      border: 1px solid var(--line); border-radius: 20px; padding: 26px;
+    }
+    .login-box h2 { margin-bottom: 6px; font-size: 1.25rem; }
+    input[type="password"] {
+      width: 100%; padding: 12px 14px; margin: 14px 0 12px; border-radius: 12px;
+      border: 1px solid var(--line); background: #0d0b11; color: #fff; font-size: 0.95rem;
+    }
+    .btn {
+      padding: 10px 18px; border: none; border-radius: 999px; font-weight: 700;
+      font-family: inherit; font-size: 0.84rem; cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--purple), var(--pink)); color: #fff; }
+    .btn-green { background: rgba(34,229,139,0.2); color: #6effb8; border: 1px solid rgba(34,229,139,0.45); }
+    .btn-red { background: rgba(255,59,92,0.18); color: #ff9eb0; border: 1px solid rgba(255,59,92,0.45); }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: #fff; border: 1px solid var(--line); text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+    }
+    .pill.pending { background: rgba(255,193,7,0.18); color: #ffd966; }
+    .pill.approved { background: rgba(34,229,139,0.2); color: #6effb8; }
+    .pill.rejected { background: rgba(255,59,92,0.18); color: #ff9eb0; }
+    .thumb {
+      width: 100%; height: 180px; object-fit: cover; border-radius: 12px;
+      border: 1px solid var(--line); cursor: zoom-in; background: #0c0a10;
+    }
+    .meta { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+    .meta strong { color: var(--text); }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .empty { padding: 48px; text-align: center; color: var(--muted); background: var(--card); border-radius: 18px; border: 1px solid var(--line); }
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: grid;
+      place-items: center; padding: 20px; z-index: 50; cursor: zoom-out;
+    }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 12px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="login-box" id="loginBox">
+    <h2>Admin Approval Panel</h2>
+    <p class="sub">Enter admin passcode to view & approve Easypaisa payment screenshots. (Demo default: <strong>admin123</strong>)</p>
+    <form id="loginForm">
+      <input type="password" id="passInput" placeholder="Admin passcode" required />
+      <button type="submit" class="btn btn-primary" style="width:100%">Unlock Panel</button>
+    </form>
+    <p id="loginErr" style="color:#ff9eb0;font-size:0.8rem;margin-top:10px" hidden></p>
+  </div>
+
+  <div class="wrap" id="dashboard" hidden>
+    <header>
+      <div>
+        <h1>Easypaisa Payment Approvals</h1>
+        <p class="sub">Account: <strong>03171121740</strong> • Holder: <strong>Nadeem Ali</strong></p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-ghost" id="refreshBtn">Refresh</button>
+        <a href="/" class="btn btn-primary">Open App</a>
+      </div>
+    </header>
+
+    <div id="paymentsGrid" class="grid"></div>
+    <div id="emptyState" class="empty" hidden>No payment screenshots submitted yet.</div>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <img id="lightboxImg" src="" alt="Payment screenshot full preview" />
+  </div>
+
+  <script>
+    let adminPass = sessionStorage.getItem('nocturne_admin_pass') || '';
+    const loginBox = document.getElementById('loginBox');
+    const dashboard = document.getElementById('dashboard');
+    const loginForm = document.getElementById('loginForm');
+    const passInput = document.getElementById('passInput');
+    const loginErr = document.getElementById('loginErr');
+    const paymentsGrid = document.getElementById('paymentsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+
+    async function loadPayments() {
+      const res = await fetch('/api/admin/payments', { headers: { 'x-admin-pass': adminPass } });
+      if (!res.ok) {
+        sessionStorage.removeItem('nocturne_admin_pass');
+        loginBox.hidden = false;
+        dashboard.hidden = true;
+        loginErr.textContent = 'Invalid admin passcode.';
+        loginErr.hidden = false;
+        return;
+      }
+      const { payments } = await res.json();
+      loginBox.hidden = true;
+      dashboard.hidden = false;
+      paymentsGrid.innerHTML = '';
+      if (!payments.length) {
+        emptyState.hidden = false;
+        return;
+      }
+      emptyState.hidden = true;
+
+      payments.forEach((p) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="row">
+            <strong>${escapeHtml(p.userName)} (${p.userAge})</strong>
+            <span class="pill ${p.status}">${p.status}</span>
+          </div>
+          <img class="thumb" src="${p.screenshotUrl}" alt="Easypaisa proof" />
+          <div class="meta">
+            <div>Plan: <strong>${p.plan.toUpperCase()} — Rs. ${p.amount}</strong></div>
+            <div>Sender No: <strong>${escapeHtml(p.senderNumber)}</strong></div>
+            <div>TRX ID: <strong>${escapeHtml(p.trxId)}</strong></div>
+            <div>Submitted: ${new Date(p.createdAt).toLocaleString()}</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-green" data-action="approve">Approve VIP</button>
+            <button type="button" class="btn btn-red" data-action="reject">Reject</button>
+          </div>
+        `;
+        card.querySelector('.thumb').addEventListener('click', () => {
+          lightboxImg.src = p.screenshotUrl;
+          lightbox.hidden = false;
+        });
+        card.querySelector('[data-action="approve"]').addEventListener('click', () => review(p.id, 'approve'));
+        card.querySelector('[data-action="reject"]').addEventListener('click', () => review(p.id, 'reject'));
+        paymentsGrid.appendChild(card);
+      });
+    }
+
+    async function review(paymentId, action) {
+      await fetch('/api/admin/payments/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pass': adminPass },
+        body: JSON.stringify({ paymentId, action }),
+      });
+      loadPayments();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      adminPass = passInput.value;
+      sessionStorage.setItem('nocturne_admin_pass', adminPass);
+      loadPayments();
+    });
+
+    refreshBtn.addEventListener('click', loadPayments);
+    lightbox.addEventListener('click', () => { lightbox.hidden = true; });
+
+    if (adminPass) loadPayments();
+  </script>
+</body>
+</html>

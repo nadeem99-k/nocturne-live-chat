@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>NOCTURNE — Live Video & Messenger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 1. SIMPLE 18+ AGE GATE -->
+  <section class="gate" id="gateScreen">
+    <div class="gate-bg-media" aria-hidden="true">
+      <video class="gate-bg-video" src="/videos/girl1.mp4" autoplay loop muted playsinline></video>
+      <div class="gate-bg-overlay"></div>
+    </div>
+    <div class="gate-card">
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <span class="brand-text">NOCTURNE</span>
+      </div>
+
+      <h1 class="gate-title">Live Video & Chat</h1>
+      <p class="gate-sub">Enter your name and age (18+) to start matching and messaging.</p>
+
+      <form id="joinForm" class="stack" novalidate>
+        <div class="field">
+          <label for="nameInput">Name</label>
+          <input id="nameInput" type="text" placeholder="Your nickname" minlength="2" maxlength="24" required autocomplete="off" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="ageInput">Age (18+)</label>
+            <input id="ageInput" type="number" placeholder="21" min="18" max="99" required />
+          </div>
+          <div class="field">
+            <label for="genderSelect">I am</label>
+            <select id="genderSelect">
+              <option value="man">Man</option>
+              <option value="woman">Woman</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="lookingForSelect">Match with</label>
+          <select id="lookingForSelect">
+            <option value="everyone">Everyone</option>
+            <option value="woman">Women</option>
+            <option value="man">Men</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="confirmAdult" required />
+          <span>I confirm I am 18 years or older.</span>
+        </label>
+
+        <p class="err-box" id="joinError" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-full">Start Now</button>
+      </form>
+
+      <div class="gate-foot">
+        <span class="status-dot status-dot--green"></span>
+        <span><strong id="gateOnline">0</strong> online now</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MAIN APP SHELL -->
+  <div class="app" id="appShell" hidden>
+    <!-- Header (Simple) -->
+    <header class="header">
+      <div class="header__brand">
+        <span class="brand-dot"></span>
+        <span class="brand-text">NOCTURNE</span>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="desk-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-link is-active" data-page="video">Video</button>
+        <button type="button" class="nav-link" data-page="chats">
+          Chats
+          <span class="badge" id="deskChatBadge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-link" data-page="profile">Profile</button>
+      </nav>
+
+      <div class="header__right">
+        <span class="pill-online">
+          <span class="status-dot status-dot--green"></span>
+          <span id="onlineCount">1</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- PAGE 1: VIDEO CALL (Simple & Easy Setup) -->
+    <main class="page is-active" id="pageVideo">
+      <div class="video-layout">
+        <div class="video-stage">
+          <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+
+          <!-- Clean Overlay when idle / searching -->
+          <div class="stage-overlay" id="stageOverlay">
+            <div class="video-live-pill">
+              <span class="status-dot status-dot--green"></span>
+              <span><strong id="stageOnlineCount">1,248</strong> online</span>
+              <span class="sep">•</span>
+              <span><strong id="stageCallsCount">318</strong> in calls</span>
+            </div>
+            <div class="spinner" id="searchSpinner" hidden></div>
+            <div class="demo-call-aura" id="demoCallAura" hidden>
+              <span class="demo-call-ring"></span>
+              <span class="demo-call-avatar" id="demoCallAvatar">A</span>
+            </div>
+            <h2 class="stage-title" id="stageTitle">Ready to call?</h2>
+            <p class="stage-sub" id="stageSub">Tap Start Call to meet someone live.</p>
+            <div class="warn-chip" id="mediaWarning" hidden></div>
+          </div>
+
+          <!-- Top HUD when in call -->
+          <div class="video-hud" id="videoHud" hidden>
+            <div class="partner-pill">
+              <span class="avatar-sm" id="partnerAvatar">?</span>
+              <div>
+                <div class="partner-pill__name" id="partnerName">Partner</div>
+                <div class="partner-pill__sub" id="partnerMeta">18+</div>
+              </div>
+            </div>
+            <div class="live-meta-right">
+              <span class="call-timer" id="callTimer">00:00</span>
+              <span class="live-chip"><span class="live-dot"></span>LIVE</span>
+            </div>
+          </div>
+
+          <!-- Floating Reactions Layer -->
+          <div class="reactions-layer" id="reactionsLayer" aria-hidden="true"></div>
+
+          <!-- Sleek Free Preview Progress Bar -->
+          <div class="preview-bar" id="previewBar" hidden>
+            <div class="preview-bar__fill" id="previewBarFill"></div>
+          </div>
+
+          <!-- Reaction Buttons (visible when in a live call) -->
+          <div class="reaction-bar" id="reactionBar" hidden>
+            <button type="button" class="react-btn" data-react="❤️" aria-label="Send heart">❤️</button>
+            <button type="button" class="react-btn" data-react="🔥" aria-label="Send fire">🔥</button>
+            <button type="button" class="react-btn" data-react="😍" aria-label="Send love">😍</button>
+            <button type="button" class="react-btn" data-react="✨" aria-label="Send sparkle">✨</button>
+            <button type="button" class="react-btn" data-react="😂" aria-label="Send laugh">😂</button>
+          </div>
+
+          <!-- Local Self Camera PiP -->
+          <div class="pip" id="localPip">
+            <video id="localVideo" autoplay muted playsinline></video>
+            <button type="button" class="pip-flip" id="flipCamBtn" aria-label="Switch camera" title="Flip camera">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+            </button>
+            <div class="pip__off" id="camOffOverlay" hidden>Cam Off</div>
+          </div>
+        </div>
+
+        <!-- Super Easy Controls -->
+        <div class="call-controls">
+          <button type="button" class="icon-btn" id="micBtn" aria-label="Toggle mic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+            </svg>
+            <span id="micLabel">Mic</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="camBtn" aria-label="Toggle camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <span id="camLabel">Cam</span>
+          </button>
+
+          <button type="button" class="btn btn-primary call-main-btn" id="matchBtn">
+            <span id="matchBtnLabel">Start Call</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="openPartnerChatBtn" aria-label="Message partner" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Chat</span>
+          </button>
+
+          <button type="button" class="icon-btn icon-btn--danger" id="stopBtn" aria-label="End call" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/>
+              <line x1="23" y1="1" x2="1" y2="23"/>
+            </svg>
+            <span>End</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 2: REAL MESSENGER PAGE -->
+    <section class="page" id="pageChats" hidden>
+      <div class="messenger" id="messenger">
+        <!-- Conversation List -->
+        <aside class="conv-list-panel">
+          <div class="panel-head">
+            <h2>Chats</h2>
+            <span class="muted-sm"><span id="onlineUsersCount">0</span> online</span>
+          </div>
+
+          <div class="search-wrap">
+            <input type="search" id="userSearchInput" placeholder="Search online people..." autocomplete="off" />
+          </div>
+
+          <div class="filter-chips" role="group" aria-label="Filter online users">
+            <button type="button" class="chip is-active" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="woman">Women</button>
+            <button type="button" class="chip" data-filter="man">Men</button>
+            <button type="button" class="chip" data-filter="ready">Ready</button>
+          </div>
+
+          <div class="conv-list" id="convList">
+            <!-- Global Lounge always pinned at top -->
+            <button type="button" class="conv-item is-active" id="globalConvItem" data-conv="global">
+              <span class="conv-avatar conv-avatar--global">#</span>
+              <span class="conv-meta">
+                <span class="conv-top">
+                  <span class="conv-name">Global Lounge</span>
+                  <span class="conv-badge" id="globalUnreadBadge" hidden>0</span>
+                </span>
+                <span class="conv-preview" id="globalPreview">Chat with everyone online</span>
+              </span>
+            </button>
+
+            <div class="list-divider">Online People</div>
+            <div id="onlineUsersList">
+              <div class="empty-hint">No other users online yet. Open a second tab to test!</div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Active Thread View -->
+        <div class="thread-panel">
+          <div class="thread-head">
+            <button type="button" class="back-btn" id="backToListBtn" aria-label="Back to chats">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+
+            <span class="conv-avatar" id="threadAvatar">#</span>
+            <div class="thread-meta">
+              <div class="thread-name" id="threadName">Global Lounge</div>
+              <div class="thread-status" id="threadStatus">Public room • All online users</div>
+            </div>
+
+            <button type="button" class="call-from-chat-btn" id="directCallBtn" aria-label="Start video call" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="thread-messages" id="threadMessages">
+            <div class="msg-sys">Welcome to Global Lounge. Say hi!</div>
+          </div>
+
+          <div class="typing-row" id="typingIndicator" hidden></div>
+
+          <div class="emoji-strip" aria-label="Quick emoji and icebreakers">
+            <button type="button" class="emoji-btn" data-emoji="👋">👋</button>
+            <button type="button" class="emoji-btn" data-emoji="😊">😊</button>
+            <button type="button" class="emoji-btn" data-emoji="❤️">❤️</button>
+            <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button type="button" class="emoji-btn" data-emoji="😂">😂</button>
+            <button type="button" class="ice-btn" data-ice="Truth or dare? 😈">Truth or dare?</button>
+            <button type="button" class="ice-btn" data-ice="Night owl or early bird? 🌙">Night owl?</button>
+            <button type="button" class="ice-btn" data-ice="Best song right now? 🎵">Top song?</button>
+          </div>
+
+          <form class="composer" id="chatForm" autocomplete="off">
+            <input type="text" id="chatInput" placeholder="Message..." maxlength="500" />
+            <button type="submit" class="send-btn" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: SIMPLE PROFILE -->
+    <section class="page" id="pageProfile" hidden>
+      <div class="profile-wrap">
+        <div class="profile-card">
+          <div class="profile-top">
+            <span class="profile-avatar" id="profileAvatar">A</span>
+            <div>
+              <h2 id="profileName">You</h2>
+              <p class="muted-sm" id="profileSub">Age 21 • Man</p>
+              <span class="vip-badge" id="vipBadge">Free Plan</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-full" id="openVipFromProfileBtn" style="margin-bottom: 14px;">
+            Unlock VIP — Easypaisa
+          </button>
+
+          <form id="profileForm" class="stack">
+            <div class="field">
+              <label for="editNameInput">Nickname</label>
+              <input id="editNameInput" type="text" minlength="2" maxlength="24" />
+            </div>
+
+            <div class="field">
+              <label for="editLookingForSelect">Match with</label>
+              <select id="editLookingForSelect">
+                <option value="everyone">Everyone</option>
+                <option value="woman">Women</option>
+                <option value="man">Men</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="editMoodSelect">Mood status</label>
+              <select id="editMoodSelect">
+                <option value="Down to Chat">💬 Down to Chat</option>
+                <option value="Video Ready">📹 Video Ready</option>
+                <option value="Night Owl">🌙 Night Owl</option>
+                <option value="Just Vibing">✨ Just Vibing</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Avatar color</label>
+              <div class="theme-dots" id="themePicker">
+                <button type="button" class="theme-dot theme-dot--purple is-active" data-theme="purple" aria-label="Purple Pink"></button>
+                <button type="button" class="theme-dot theme-dot--cyan" data-theme="cyan" aria-label="Cyan Violet"></button>
+                <button type="button" class="theme-dot theme-dot--rose" data-theme="rose" aria-label="Rose Gold"></button>
+                <button type="button" class="theme-dot theme-dot--emerald" data-theme="emerald" aria-label="Emerald Blue"></button>
+              </div>
+            </div>
+
+            <label class="check-row">
+              <input type="checkbox" id="soundToggle" checked />
+              <span>Play sound alerts for new messages & calls</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-full">Save Preferences</button>
+          </form>
+
+          <button type="button" class="btn btn-ghost btn-full" id="copyInviteBtn" style="margin-top: 10px;">
+            Copy Invite Link
+          </button>
+
+          <a href="/admin" target="_blank" class="btn btn-ghost btn-full" style="margin-top: 10px; text-decoration: none;">
+            Admin Payment Panel
+          </a>
+
+          <button type="button" class="btn btn-danger btn-full" id="logoutBtn" style="margin-top: 10px;">
+            Switch Account / Exit
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOBILE BOTTOM NAVIGATION MENU -->
+    <nav class="mobile-nav" aria-label="Mobile menu">
+      <button type="button" class="mob-item is-active" data-page="video">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"/>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+        </svg>
+        <span>Video</span>
+      </button>
+
+      <button type="button" class="mob-item" data-page="chats">
+        <span class="mob-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="badge mob-badge" id="mobChatBadge" hidden>0</span>
+        </span>
+        <span>Chats</span>
+      </button>
+
+      <button type="button" class="mob-item" data-page="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Incoming Direct Call Modal -->
+  <div class="modal-bg" id="incomingCallModal" hidden>
+    <div class="modal-box">
+      <span class="avatar-lg" id="callerAvatar">?</span>
+      <h3 id="callerTitle">Incoming Video Call</h3>
+      <p class="muted-sm" id="callerSub">Someone wants to video chat with you.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="declineCallBtn">Decline</button>
+        <button type="button" class="btn btn-primary" id="acceptCallBtn">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Easypaisa VIP Payment & Screenshot Upload Modal -->
+  <div class="modal-bg" id="paymentModal" hidden>
+    <div class="modal-box pay-modal">
+      <button type="button" class="modal-close" id="closePayModalBtn" aria-label="Close">×</button>
+      <div class="pay-badge">VIP ACCESS REQUIRED</div>
+      <h3>Unlock Unlimited Chat & Calls</h3>
+      <p class="muted-sm" id="paySubtitle">Your free reply is used! Pay via Easypaisa & upload your screenshot for quick approval.</p>
+
+      <div class="easypaisa-card">
+        <div class="ep-row">
+          <span class="ep-label">Method</span>
+          <strong class="ep-val ep-green">Easypaisa</strong>
+        </div>
+        <div class="ep-row">
+          <span class="ep-label">Number</span>
+          <span class="ep-copy-wrap">
+            <strong class="ep-val" id="epNumber">03171121740</strong>
+            <button type="button" class="ep-copy-btn" id="copyEpBtn">Copy</button>
+          </span>
+        </div>
+        <div class="ep-row">
+          <span class="ep-label">Holder Name</span>
+          <strong class="ep-val">Nadeem Ali</strong>
+        </div>
+      </div>
+
+      <form id="paymentForm" class="stack" style="width:100%; text-align:left;">
+        <div class="plan-grid">
+          <label class="plan-opt">
+            <input type="radio" name="plan" value="weekly" />
+            <span><strong>Weekly</strong><small>Rs. 200</small></span>
+          </label>
+          <label class="plan-opt">
+            <input type="radio" name="plan" value="monthly" checked />
+            <span><strong>Monthly</strong><small>Rs. 500</small></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="paySenderInput">Your Easypaisa Number</label>
+          <input id="paySenderInput" type="tel" placeholder="03XXXXXXXXX" required />
+        </div>
+
+        <div class="field">
+          <label for="payTrxInput">Transaction ID (TRX ID)</label>
+          <input id="payTrxInput" type="text" placeholder="e.g. 1234567890" required />
+        </div>
+
+        <div class="field">
+          <label for="payScreenshotInput">Payment Screenshot</label>
+          <input id="payScreenshotInput" type="file" accept="image/*" required />
+          <img id="payPreviewImg" class="pay-preview" alt="Screenshot preview" hidden />
+        </div>
+
+        <p class="err-box" id="payError" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-full" id="submitPayBtn">
+          Submit Payment Proof
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Real-Looking Floating Message Notification Card -->
+  <div class="dm-notif" id="dmNotif" role="alert" hidden>
+    <span class="dm-notif__avatar" id="dmNotifAvatar">
+      A
+      <span class="dm-notif__dot"></span>
+    </span>
+    <div class="dm-notif__body" id="dmNotifBody">
+      <div class="dm-notif__top">
+        <strong id="dmNotifName">Ayesha, 22</strong>
+        <span class="dm-notif__time">now</span>
+      </div>
+      <p class="dm-notif__text" id="dmNotifText">Assalam o Alaikum...</p>
+    </div>
+    <button type="button" class="dm-notif__reply" id="dmNotifReplyBtn">Reply</button>
+    <button type="button" class="dm-notif__close" id="dmNotifCloseBtn" aria-label="Dismiss notification">×</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
