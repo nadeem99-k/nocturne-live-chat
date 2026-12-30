@@ -26,8 +26,10 @@ if (fs.existsSync(envPath)) {
 const PORT = Number(process.env.PORT) || 8080;
 const ADMIN_PASS = process.env.ADMIN_PASS || 'admin123';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
-const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const BASE_WRITABLE_DIR = IS_VERCEL ? '/tmp' : __dirname;
+const DATA_DIR = path.join(BASE_WRITABLE_DIR, 'data');
+const UPLOADS_DIR = path.join(BASE_WRITABLE_DIR, 'uploads');
 const PAYMENTS_FILE = path.join(DATA_DIR, 'payments.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -1415,15 +1417,19 @@ async function startTelegramPolling() {
   }
 }
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`NOCTURNE live app running at http://localhost:${PORT}`);
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name] || []) {
-      if (net.family === 'IPv4' && !net.internal) {
-        console.log(`LAN / Mobile URL: http://${net.address}:${PORT}`);
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`NOCTURNE live app running at http://localhost:${PORT}`);
+    const nets = os.networkInterfaces();
+    for (const name of Object.keys(nets)) {
+      for (const net of nets[name] || []) {
+        if (net.family === 'IPv4' && !net.internal) {
+          console.log(`LAN / Mobile URL: http://${net.address}:${PORT}`);
+        }
       }
     }
-  }
-  startTelegramPolling();
-});
+    startTelegramPolling();
+  });
+}
+
+module.exports = (req, res) => server.emit('request', req, res);
