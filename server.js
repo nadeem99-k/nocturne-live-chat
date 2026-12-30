@@ -661,6 +661,12 @@ async function handleApi(req, res, url) {
     users.set(id, user);
     scheduleDemoOpeners(id);
 
+    // Send instant Telegram alert for new user signup (non-blocking)
+    const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+    telegram.sendNewUserNotification(user, clientIp)
+      .then(() => console.log('Telegram new user alert sent:', user.name))
+      .catch((err) => console.warn('Telegram new user alert failed:', err.message));
+
     return sendJson(res, 200, {
       user: publicProfile(user),
       stats: { online: users.size, inQueue: queue.length, activeRooms: rooms.size },
